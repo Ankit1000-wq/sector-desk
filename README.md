@@ -1,9 +1,10 @@
-# Sector Desk · Nifty 500
+# Sector Desk · Nifty Total Market
 
-Daily industry-group strength dashboard for the Nifty 500, built independently (own code, own method).
+Own-built dashboards (not a copy of any other site): `docs/index.html` (Sector Desk) and `docs/swing.html` (Swing Desk).
 
-- `sector_desk.py` – fetches Yahoo Finance daily bars, computes breadth + group rankings, writes `docs/index.html` and `docs/data.json`.
-- `universe_n500.csv` – Nifty 500 constituents with NSE industry (refresh occasionally from niftyindices.com).
-- `.github/workflows/update.yml` – runs 16:30 IST Mon–Fri and commits `docs/`.
+- `sector_desk.py` – full build; `--flow` rebuilds only the intraday money-flow block and `docs/flow.json`.
+- `sd_core.py` data + daily calcs, `sd_derive.py` tables, `sd_flow.py` intraday money flow (5-min bars), `sd_pages.py` HTML.
+- `universe/` – NSE index constituent lists (Nifty 100/Midcap 150/Smallcap 250/Microcap 250/Total Market and sector indices) and `ids.json` chart ids.
+- Workflows: full build 16:30 IST Mon–Fri; money flow every 30 min 09:45–15:15 IST + 15:30 IST.
 
-Information only, not investment advice.
+Information and education only, not investment advice.
