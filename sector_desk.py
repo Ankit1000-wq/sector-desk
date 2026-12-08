@@ -87,7 +87,8 @@ def main():
     checks = (f"price history {len(X['dates'])} sessions to {X['asof']:%d %b %Y} · universe {len(st)} stocks with data of {len(M['uni'])} listed in Nifty Total Market ({len(M['missing'])} no usable Yahoo history, {len(M['stale'])} stale) · "
               f"{int(st.liq.sum())} liquid · group classification NSE Industry ({len(G)} groups with 6+ liquid stocks) · NSE index rows {len(secidx)} ({real} real Yahoo indices, {len(secidx)-real} equal-weight baskets) · "
               f"index strip {sum(1 for i in strip if i['ok'])}/{len(strip)} · IPO universe {ipo_n} stocks listed within 12 months · chart ids Zerodha {len(st)-miss_ids}/{len(st)} · "
-              f"news / announcements not available · RS computed for {len(st)} stocks.")
+              f"news / announcements not available · RS computed for {len(st)} stocks."
+              + "".join(f" · {d}: {v['patched']}/{v['missing']} missing Yahoo daily bars rebuilt from 5-minute bars" for d, v in (M.get("patched") or {}).items()))
     R = dict(G=G, strip=strip, cap=cap, vit=vit, frame=fr, secidx=secidx, bm=bm, ipo=ipo, theme=paras, best=best, swing=swing, setups_by_group=setups_by_group, weekly=weekly,
              weekly_only=weekly_only, trend_extra=trend_extra, breadth_extra=breadth_extra, stock_json=Pg.stock_json(X, ids), ids={s: ids[s] for s in st.index if s in ids},
              n_all=len(st), checks=checks)

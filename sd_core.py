@@ -87,6 +87,7 @@ def load_market(limit=None, log=print):
     with ThreadPoolExecutor(8) as ex:
         res = list(ex.map(lambda s: fetch(s + ".NS"), syms))
     bars = {s: d for s, d in zip(syms, res) if d is not None and len(d) >= 30}
+    patched = patch_missing_days(bars, now_ist())
     missing = [s for s in syms if s not in bars]
     names = list(YH_INDEX)
     with ThreadPoolExecutor(4) as ex:
@@ -106,7 +107,44 @@ def load_market(limit=None, log=print):
     live = P["c"].iloc[-1].notna()
     stale = list(P["c"].columns[~live])
     for k in P: P[k] = P[k].loc[:, live]
-    return dict(uni=uni, P=P, idx=ires, missing=missing, stale=stale, closed=closed)
+    # keep indices on the same completed-session calendar as the stocks
+    last_done = P["c"].index[-1]
+    ires = {n: (d[d.index <= last_done] if d is not None else None) for n, d in ires.items()}
+    return dict(uni=uni, P=P, idx=ires, missing=missing, stale=stale, closed=closed, patched=patched)
+
+
+def _agg_5m(sym, day):
+    """Build one daily OHLCV row for `day` from Yahoo 5-minute bars (session 09:15-15:30)."""
+    i = fetch(sym + ".NS", rng="5d", interval="5m", tries=3)
+    if i is None or i.empty: return None
+    x = i[(i.index.normalize() == day) & (i.index.time < dt.time(15, 30)) & (i.index.time >= dt.time(9, 15))]
+    if len(x) < 10: return None
+    return dict(o=float(x.o.iloc[0]), h=float(x.h.max()), l=float(x.l.min()), c=float(x.c.iloc[-1]), v=float(x.v.sum()))
+
+
+def patch_missing_days(bars, now):
+    """Yahoo sometimes omits a completed daily bar for part of the universe (seen for 7 Dec 2026: ~316 of 744 stocks).
+    Rebuild those stock-days from 5-minute bars. Only COMPLETED sessions are patched (never today's in-progress session).
+    Reference calendar = Nifty 50 index daily bars."""
+    ref = fetch("^NSEI", rng="1mo", tries=3)
+    if ref is None or ref.empty: return {}
+    today = pd.Timestamp(now.date())
+    done_today = now.time() >= dt.time(15, 45)
+    sessions = [d for d in ref.index if d < today or done_today]
+    sessions = sessions[-6:]
+    stats = {}
+    for day in sessions:
+        need = [s for s, d in bars.items() if day not in d.index and len(d) and d.index[0] < day]
+        if not need: continue
+        with ThreadPoolExecutor(8) as ex:
+            rows = list(ex.map(lambda s: _agg_5m(s, day), need))
+        n = 0
+        for s, r in zip(need, rows):
+            if r is None: continue
+            bars[s] = pd.concat([bars[s], pd.DataFrame([r], index=[day])]).sort_index()
+            n += 1
+        stats[str(day.date())] = dict(missing=len(need), patched=n)
+    return stats
 
 
 def basket(C, cols):

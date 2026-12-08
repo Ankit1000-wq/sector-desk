@@ -67,7 +67,7 @@ def index_strip(M, X):
         if yname:
             d = M["idx"].get(yname)
             if d is None or len(d) < 25: out.append(dict(name=label, ok=False)); continue
-            s = d.c.dropna(); hi = d.h.max(); kind = "index"
+            s = d.c.dropna(); s = s[s.index <= X["asof"]]; hi = d.h[d.h.index <= X["asof"]].max(); kind = "index"
         else:
             if not cols: out.append(dict(name=label, ok=False)); continue
             s = K.basket(C, cols); hi = s.max(); kind = "equal-weight basket"
