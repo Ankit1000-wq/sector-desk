@@ -28,6 +28,7 @@ jobs:
           for i in 1 2 3 4; do
             git fetch origin main && git reset --hard origin/main
             python sector_desk.py --flow
+            python guard_asof.py origin/main   # skip publishing if the new asof is older than the published one
             git add docs universe/ids.json
             if git diff --cached --quiet; then echo "no change"; exit 0; fi
             git commit -m "Flow $(TZ=Asia/Kolkata date '+%F %H:%M IST')"
